@@ -3,8 +3,8 @@ pipeline {
 
     environment {
         AWS_REGION = 'us-east-1'
-        ECR_REPO = '864981730114.dkr.ecr.us-east-1.amazonaws.com/shub-backend'
-        ECS_CLUSTER = 'Customer-Demo'
+        ECR_REPO = '977133951025.dkr.ecr.us-east-1.amazonaws.com/shub-backend'
+        ECS_CLUSTER = 'Solution-Hub-Cluster'
         ECS_SERVICE = 'shub-backend-service'
         TASK_FAMILY = 'shub-backend'  // Task Definition Name
         CONTAINER_NAME = 'shub-backend'   // Name of the container inside ECS task definition
