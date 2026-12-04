@@ -5,6 +5,7 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 
 const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 
 app.get('/api/health', (req, res) => {
   const dbConnected = mongoose.connection.readyState === 1;
@@ -57,6 +59,10 @@ app.get('/api/health', (req, res) => {
 
 const PORT = process.env.PORT || 5001;
 const MONGODB_URI = process.env.MONGODB_URI;
+if (!process.env.JWT_SECRET || !process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
+  console.error('FATAL ERROR: JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD must be set.');
+  process.exit(1);
+}
 
 if (!MONGODB_URI) {
   console.error('FATAL ERROR: MONGODB_URI is not defined in .env file.');
@@ -64,7 +70,18 @@ if (!MONGODB_URI) {
 }
 
 mongoose.connect(MONGODB_URI)
-  .then(() => {
+  .then(async () => {
+    // Existing guest/internal accounts become members; missing permissions mean all products visible.
+    await mongoose.connection.collection('users').updateMany(
+      { role: { $in: ['guest', 'internal'] } }, { $set: { role: 'member' } }
+    );
+    await mongoose.connection.collection('users').updateMany(
+      { role: 'admin', email: { $ne: process.env.ADMIN_EMAIL.trim().toLowerCase() } },
+      { $set: { role: 'member' } }
+    );
+    await mongoose.connection.collection('users').updateOne(
+      { email: process.env.ADMIN_EMAIL.trim().toLowerCase() }, { $set: { role: 'admin' } }
+    );
     console.log('Successfully connected to MongoDB');
     console.log('CORS allowed origins:', allowedOrigins.join(', '));
     app.listen(PORT, '0.0.0.0', () => {
