@@ -34,6 +34,7 @@ COPY server.js ./
 COPY middleware ./middleware
 COPY models ./models
 COPY routes ./routes
+COPY scripts ./scripts
 
 # Expose port
 EXPOSE 5001

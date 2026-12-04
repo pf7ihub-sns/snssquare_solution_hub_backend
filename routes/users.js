@@ -33,7 +33,6 @@ router.post('/', async (req, res) => {
     if (!name || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({ error: 'Enter a name, valid email and password of at least 8 characters.' });
     }
-    if (email === (process.env.ADMIN_EMAIL || '').trim().toLowerCase()) return res.status(400).json({ error: 'The configured admin email is reserved.' });
     if (await User.exists({ email })) return res.status(409).json({ error: 'User already exists.' });
     const user = await User.create({ name, email, password: await bcrypt.hash(password, 12), role: 'member' });
     res.status(201).json({ user: publicUser(user) });
@@ -49,9 +48,8 @@ router.put('/:id/permissions', async (req, res) => {
   if (!permissions) return res.status(400).json({ error: 'Invalid permissions.' });
   const user = await User.findById(req.params.id).catch(() => null);
   if (!user) return res.status(404).json({ error: 'User not found.' });
-  if (user.email === (process.env.ADMIN_EMAIL || '').trim().toLowerCase()) return res.status(403).json({ error: 'Admin permissions cannot be changed.' });
+  if (user.role === 'admin') return res.status(403).json({ error: 'Admin permissions cannot be changed.' });
   user.permissions = permissions;
-  user.role = 'member';
   await user.save();
   res.json({ user: publicUser(user) });
 });
@@ -61,9 +59,8 @@ router.put('/:id/password', async (req, res) => {
   if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   const user = await User.findById(req.params.id).catch(() => null);
   if (!user) return res.status(404).json({ error: 'User not found.' });
-  if (user.email === (process.env.ADMIN_EMAIL || '').trim().toLowerCase()) return res.status(403).json({ error: 'Change the admin password in the server environment.' });
+  if (user.role === 'admin') return res.status(403).json({ error: 'Change the admin password with the admin seed command.' });
   user.password = await bcrypt.hash(password, 12);
-  user.role = 'member';
   await user.save();
   res.json({ user: publicUser(user) });
 });

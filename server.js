@@ -59,8 +59,8 @@ app.get('/api/health', (req, res) => {
 
 const PORT = process.env.PORT || 5001;
 const MONGODB_URI = process.env.MONGODB_URI;
-if (!process.env.JWT_SECRET || !process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
-  console.error('FATAL ERROR: JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD must be set.');
+if (!process.env.JWT_SECRET) {
+  console.error('FATAL ERROR: JWT_SECRET must be set.');
   process.exit(1);
 }
 
@@ -74,13 +74,6 @@ mongoose.connect(MONGODB_URI)
     // Existing guest/internal accounts become members; missing permissions mean all products visible.
     await mongoose.connection.collection('users').updateMany(
       { role: { $in: ['guest', 'internal'] } }, { $set: { role: 'member' } }
-    );
-    await mongoose.connection.collection('users').updateMany(
-      { role: 'admin', email: { $ne: process.env.ADMIN_EMAIL.trim().toLowerCase() } },
-      { $set: { role: 'member' } }
-    );
-    await mongoose.connection.collection('users').updateOne(
-      { email: process.env.ADMIN_EMAIL.trim().toLowerCase() }, { $set: { role: 'admin' } }
     );
     console.log('Successfully connected to MongoDB');
     console.log('CORS allowed origins:', allowedOrigins.join(', '));

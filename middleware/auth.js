@@ -1,8 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-const adminEmail = () => (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-const isAdmin = (user) => Boolean(adminEmail() && process.env.ADMIN_PASSWORD && user.email === adminEmail());
+const isAdmin = (user) => user?.role === 'admin';
 const publicUser = (user) => ({
   id: String(user._id),
   name: user.name,

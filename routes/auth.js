@@ -15,13 +15,9 @@ router.post('/login', async (req, res) => {
     const user = await User.findOne({ email });
     if (!user) return res.status(401).json({ error: 'Invalid credentials.' });
 
-    // The configured admin must already have a database account. Its password is owned by the server environment.
-    let valid = isAdmin(user)
-      ? password === process.env.ADMIN_PASSWORD
-      : await bcrypt.compare(password, user.password);
+    let valid = await bcrypt.compare(password, user.password);
     if (!isAdmin(user) && !valid && user.password === password) {
       user.password = await bcrypt.hash(password, 12);
-      user.role = 'member';
       await user.save();
       valid = true;
     }
